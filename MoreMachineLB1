@@ -1,0 +1,149 @@
+
+using System;
+					
+public class Program
+{
+	public static event Action<NodMooreMachine.InputSignal> InputSignalPassed;
+	
+    public static void Main()
+    {
+        int a = 33;
+        int b = 9;
+
+        NodMooreMachine nodInst = new NodMooreMachine();
+        int result = FindNod(a, b, nodInst);
+        Console.WriteLine($"НОД({a}, {b}) = {result}"); 
+    }
+	
+	
+	
+	public static int FindNod(int a, int b, NodMooreMachine nodInst)
+    {
+		int result = 0;
+		
+		nodInst.SetNumbers(a, b);
+		
+		InputSignalPassed.Invoke(NodMooreMachine.InputSignal.Start);
+		
+		while (nodInst.GetOutputSignal() == NodMooreMachine.OutputSignal.Executing)
+        {
+            InputSignalPassed.Invoke(NodMooreMachine.InputSignal.Continue);
+        }
+			 
+        if (nodInst.GetOutputSignal() == NodMooreMachine.OutputSignal.ResultValue)
+		{
+           result = nodInst.GetANumber();
+            
+           InputSignalPassed.Invoke(NodMooreMachine.InputSignal.Halt); 
+        }
+        
+		return result;
+    }
+	
+}
+
+
+
+
+public class NodMooreMachine
+{
+    public enum State
+    {
+        Initialize,      
+        Processing,  
+        ResultReady     
+    }
+
+    public enum InputSignal
+    {
+        Start,
+        Continue,
+        Halt
+    }
+
+    public enum OutputSignal
+    {
+        Initial,      
+        Executing,    
+        ResultValue   
+    }
+
+    private State _currentState;
+    private int _a; 
+    private int _b;
+	
+	
+	public NodMooreMachine(){
+	Program.InputSignalPassed += HandleInputSignal;
+    _currentState = State.Initialize;
+	}
+		
+
+    private OutputSignal GetOutput(State state)
+    {
+        switch (state)
+        {
+            case State.Initialize:
+                return OutputSignal.Initial;
+            case State.Processing:
+                return OutputSignal.Executing;
+            case State.ResultReady:
+                return OutputSignal.ResultValue;
+            default:
+                return OutputSignal.Initial;
+        }
+    }
+
+    private State Transition(State currentState, InputSignal input)
+    {
+        switch (currentState)
+        {
+            case State.Initialize:
+                if (input == InputSignal.Start) return State.Processing;
+                break;
+            case State.ResultReady:
+                if (input == InputSignal.Halt) return State.Initialize; 
+                break;
+			case State.Processing:
+				if (input == InputSignal.Continue) return DoEvclidusCalculation();
+				break;
+        }
+        
+        return currentState;
+    }
+	
+	private State DoEvclidusCalculation(){
+		State retState;
+			if (_b == 0)
+            {
+                retState = State.ResultReady;
+            }
+            else
+            {
+                int temp = _a;
+                _a = _b;
+                _b = temp % _b;
+
+				retState = State.Processing; 
+            }
+	return retState;
+	}
+	
+	
+	public void SetNumbers(int a, int b){
+	_a = a;
+	_b = b;
+	}
+	
+	public OutputSignal GetOutputSignal(){
+	return GetOutput(_currentState);
+	}
+	
+	public int GetANumber(){
+	return _a;
+	}
+	
+	private void HandleInputSignal(InputSignal inputSignal){
+	_currentState = Transition(_currentState, inputSignal);	
+	}
+}
